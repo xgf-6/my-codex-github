@@ -1,0 +1,25 @@
+﻿// ── API: Serve e-book file ──
+app.get('/api/file/:id', function(req, res) {
+  var lib = loadLibrary();
+  var book = (lib.books || []).find(function(b) { return b.id === req.params.id; });
+  if (!book) return res.status(404).json({ error: '未找到该书' });
+  var filepath = book.filepath;
+  if (!filepath || !fs.existsSync(filepath)) {
+    return res.status(404).json({ error: '文件不存在' });
+  }
+  var ext = (filepath.split('.').pop() || '').toLowerCase();
+  var mimeMap = {
+    pdf: 'application/pdf',
+    epub: 'application/epub+zip',
+    mobi: 'application/x-mobipocket-ebook',
+    azw3: 'application/vnd.amazon.ebook',
+    djvu: 'image/vnd.djvu',
+    fb2: 'text/x-fictionbook+xml',
+    txt: 'text/plain',
+  };
+  var mime = mimeMap[ext] || 'application/octet-stream';
+  var filename = encodeURIComponent(book.filename || filepath.split('\\').pop().split('/').pop());
+  res.setHeader('Content-Disposition', "attachment; filename*=UTF-8''" + filename);
+  res.setHeader('Content-Type', mime);
+  res.sendFile(filepath);
+});

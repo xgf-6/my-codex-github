@@ -1,0 +1,4 @@
+﻿*.log
+node_modules/
+data/scan_output.json
+data/result.json

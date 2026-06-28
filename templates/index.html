@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电子书汇总 - 图书目录</title>
+<style>
+:root {
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --border: #d2d2d7;
+  --text: #1d1d1f;
+  --text-secondary: #6e6e73;
+  --primary: #0071e3;
+  --primary-hover: #0077ed;
+  --accent-bg: #e8f0fe;
+  --radius: 8px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  padding: 24px;
+  min-height: 100vh;
+}
+.header {
+  max-width: 1400px;
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.header h1 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.stats-bar {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.search-box {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 13px;
+  width: 200px;
+  outline: none;
+  background: var(--surface);
+}
+.search-box:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(0,113,227,0.2); }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.btn:hover { background: var(--accent-bg); border-color: var(--primary); color: var(--primary); }
+.btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-sm { padding: 3px 8px; font-size: 12px; }
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.table-wrap { overflow-x: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #e8e8ed; white-space: nowrap; }
+th {
+  background: #fafafa;
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  user-select: none;
+  position: sticky;
+  top: 0;
+}
+th:hover { color: var(--text); }
+th .sort-icon { margin-left: 2px; opacity: 0.4; }
+th.active .sort-icon { opacity: 1; }
+tr:hover td { background: #f8f9ff; }
+td.title-col { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+td.editable { cursor: text; }
+td.editable:hover { background: #fffde7; }
+td .edit-input {
+  width: 100%;
+  padding: 2px 4px;
+  border: 1px solid var(--primary);
+  border-radius: 3px;
+  font-size: 12px;
+  outline: none;
+  box-sizing: border-box;
+}
+td .edit-input:focus { box-shadow: 0 0 0 2px rgba(0,113,227,0.2); }
+.file-link {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 500;
+}
+.file-link:hover { text-decoration: underline; }
+.empty { padding: 40px 20px; text-align: center; color: var(--text-secondary); font-size: 14px; }
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #323232;
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  z-index: 100;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; }
+.loading-overlay {
+  position: fixed; inset: 0; background: rgba(255,255,255,0.7);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 99; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+.loading-overlay.show { opacity: 1; pointer-events: all; }
+.spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.tag-pdf { background: #fee; color: #c00; }
+.tag-epub { background: #e4f5e9; color: #1a7a3a; }
+.tag-mobi { background: #e8f0fe; color: #1a5fb0; }
+@media (max-width: 768px) {
+  body { padding: 12px; }
+  .header { flex-direction: column; align-items: flex-start; }
+  .search-box { width: 100%; }
+  .header-right { width: 100%; }
+  .stats-bar { flex-wrap: wrap; }
+}
+
+/* Column resize */
+th { position: relative !important; }
+.resize-handle {
+  position: absolute !important; top: 0; right: 0; bottom: 0;
+  width: 8px; cursor: col-resize; z-index: 10;
+  border-right: 1px solid transparent;
+}
+.resize-handle:hover {
+  border-right-color: var(--primary);
+  background: rgba(0,113,227,0.08);
+}
+body.resizing { user-select: none !important; cursor: col-resize !important; }
+body.resizing .resize-handle { border-right-color: var(--primary); }
+.resize-handle:hover, body.resizing .resize-handle { background: rgba(0,113,227,0.3); }
+body.resizing { user-select: none; cursor: col-resize; }
+
+
+/* Column resize */
+th { position: relative; }
+.resize-handle {
+  position: absolute; top: 0; right: 0; bottom: 0;
+  width: 5px; cursor: col-resize; z-index: 10;
+}
+.resize-handle:hover, body.resizing .resize-handle { background: rgba(0,113,227,0.3); }
+body.resizing { user-select: none; cursor: col-resize; }
+
+
+/* Star rating */
+.star-col { white-space: nowrap; cursor: pointer; text-align: center; }
+.star { font-size: 16px; color: #ddd; cursor: pointer; transition: color 0.15s; }
+.star.on { color: #f5a623; }
+.star:hover, .star.on:hover { color: #ffd700; }
+
+
+/* Pagination */
+.ebook-pagination {
+  display: flex; align-items: center; justify-content: center;
+  gap: 12px; padding: 10px 16px;
+  border-top: 1px solid #e8e8ed;
+  font-size: 13px; color: var(--text-secondary);
+}
+.ebook-pagination button {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer; font-size: 13px; color: var(--text);
+}
+.ebook-pagination button:hover { background: var(--accent-bg); color: var(--primary); }
+.ebook-pagination button:disabled { opacity: 0.4; cursor: default; }
+.ebook-pagination select {
+  padding: 4px 8px; border: 1px solid var(--border);
+  border-radius: var(--radius); font-size: 13px;
+  background: var(--surface); color: var(--text); outline: none;
+}
+.ebook-pagination select:focus { border-color: var(--primary); }
+
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>📚 电子书汇总</h1>
+  <div class="header-right">
+    <div class="stats-bar" id="statsBar">
+      <span id="totalCount">0 本</span>
+      <span id="formatStats"></span>
+    </div>
+    <div class="toolbar">
+      <input type="text" class="search-box" id="searchBox" placeholder="搜索书名、作者、出版社..." spellcheck="false">
+      <button class="btn" id="rescanBtn" onclick="rescan()">🔄 重新扫描</button>
+    </div>
+  </div>
+</div>
+<div class="container">
+  <div class="table-wrap">
+    <table>
+            <thead>
+        <tr>
+          <th data-col="rating" onclick="sortBy('rating')" style="width:90px;min-width:90px;text-align:center">星标 <span class="sort-icon">▲</span><div class="resize-handle" data-col="rating"></div></th>
+          <th data-col="title" onclick="sortBy('title')">书名 <span class="sort-icon">▲</span><div class="resize-handle" data-col="title"></div></th>
+          <th data-col="author" onclick="sortBy('author')">作者 <span class="sort-icon">▲</span><div class="resize-handle" data-col="author"></div></th>
+          <th data-col="publisher" onclick="sortBy('publisher')">出版社 <span class="sort-icon">▲</span><div class="resize-handle" data-col="publisher"></div></th>
+          <th data-col="year" onclick="sortBy('year')">年份 <span class="sort-icon">▲</span><div class="resize-handle" data-col="year"></div></th>
+          <th data-col="format" onclick="sortBy('format')">格式 <span class="sort-icon">▲</span><div class="resize-handle" data-col="format"></div></th>
+          <th data-col="size" onclick="sortBy('size')">大小 <span class="sort-icon">▲</span><div class="resize-handle" data-col="size"></div></th>
+          <th data-col="pages" onclick="sortBy('pages')">页数 <span class="sort-icon">▲</span><div class="resize-handle" data-col="pages"></div></th>
+          <th data-col="language" onclick="sortBy('language')">语言 <span class="sort-icon">▲</span><div class="resize-handle" data-col="language"></div></th>
+          <th data-col="notes">备注 <span class="sort-icon">▲</span><div class="resize-handle" data-col="notes"></div></th>
+          <th data-col="op">操作 <span class="sort-icon">▲</span><div class="resize-handle" data-col="op"></div></th>
+        </tr>
+      </thead>      <tbody id="bookTable"></tbody>
+    </table>
+  </div>
+  <div class="empty" id="emptyState">暂无图书数据。点击"重新扫描"从 E:/电子书汇总/ 中导入。</div>
+</div>
+<div class="ebook-pagination" id="pagination">
+  <button id="prevBtn" onclick="prevPage()">◀ 上一页</button>
+  <span id="pageInfo">第 1 / 1 页（共 0 本）</span>
+  <button id="nextBtn" onclick="nextPage()">下一页 ▶</button>
+  <select id="pageSizeSelect" onchange="changePageSize(this.value)">
+    <option value="10">10 条/页</option>
+    <option value="20">20 条/页</option>
+    <option value="30">30 条/页</option>
+    <option value="50">50 条/页</option>
+  </select>
+</div>
+<div class="toast" id="toast"></div>
+<div class="loading-overlay" id="loadingOverlay"><div class="spinner"></div></div>
+
+<script>
+let books = [];
+let sortField = 'title';
+let sortDir = 'asc';
+let editingId = null;
+let currentPage = 1;
+let pageSize = parseInt(localStorage.getItem('ebook_pageSize') || '20');
+let totalPages = 1;
+
+
+function loadBooks() {
+  fetch('/api/books')
+    .then(r => r.json())
+    .then(d => {
+      books = d.books || [];
+      render();
+    });
+}
+
+function render() {
+  const tbody = document.getElementById('bookTable');
+  const empty = document.getElementById('emptyState');
+  const q = (document.getElementById('searchBox').value || '').trim().toLowerCase();
+
+  let filtered = books;
+  if (q) {
+    filtered = books.filter(b =>
+      (b.title || '').toLowerCase().includes(q) ||
+      (b.author || '').toLowerCase().includes(q) ||
+      (b.publisher || '').toLowerCase().includes(q) ||
+      (b.notes || '').toLowerCase().includes(q)
+    );
+  }
+
+  const sorted = [...filtered].sort((a, b) => {
+    let va = (a[sortField] || '').toString().toLowerCase();
+    let vb = (b[sortField] || '').toString().toLowerCase();
+    if (sortField === 'size' || sortField === 'pages' || sortField === 'rating') {
+      va = a[sortField] || 0;
+      vb = b[sortField] || 0;
+    }
+    if (va < vb) return sortDir === 'asc' ? -1 : 1;
+    if (va > vb) return sortDir === 'asc' ? 1 : -1;
+    return 0;
+});
+  totalPages = Math.ceil(sorted.length / pageSize) || 1;
+  if (currentPage > totalPages) currentPage = totalPages;
+  const start = (currentPage - 1) * pageSize;
+  const pageItems = sorted.slice(start, start + pageSize);
+
+  if (pageItems.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = pageItems.map(b => {
+    const isEditing = editingId === b.id;
+    const fmt = (b.format || '').toLowerCase();
+    const fmtClass = 'tag-' + fmt;
+
+    return `
+      <tr>
+        <td class="star-col" data-id="${b.id}">${renderStars(b)}</td>
+        <td class="title-col" data-id="${b.id}">${isEditing ? editorInput('title', b.title || '') : '<a class="file-link" href="' + (b.format === 'EPUB' ? '/reader?id=' + b.id : '/api/file/' + b.id) + '" target="_blank">' + esc(b.title || '') + '</a>'}</td>
+        <td data-id="${b.id}" data-field="author">${isEditing ? editorInput('author', b.author || '') : esc(b.author || '-')}</td>
+        <td data-id="${b.id}" data-field="publisher">${isEditing ? editorInput('publisher', b.publisher || '') : esc(b.publisher || '-')}</td>
+        <td data-id="${b.id}" data-field="year">${isEditing ? editorInput('year', b.year || '') : esc(b.year || '-')}</td>
+        <td><span class="tag ${fmtClass}">${esc(b.format || '')}</span></td>
+        <td>${b.sizeDisplay || ''}</td>
+        <td>${b.pages || '-'}</td>
+        <td>${b.language || '-'}</td>
+        <td data-id="${b.id}" data-field="notes">${isEditing ? editorInput('notes', b.notes || '') : esc(b.notes || '')}</td>
+        <td>
+          ${isEditing ? '<button class="btn btn-sm btn-primary" onclick="saveEdit()">✓ 保存</button>' : '<button class="btn btn-sm" onclick="startRowEdit(`' + b.id + '`)">✏️ 编辑</button>'}
+        </td>
+      </tr>
+    `.trim();
+  }).join('');
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function editorInput(field, val) {
+  return '<input class="edit-input" type="text" id="edit-' + field + '" value="' + esc(val) + '" autofocus onkeydown="if(event.key===\'Enter\') saveEdit(); if(event.key===\'Escape\') cancelEdit();">';
+}
+
+function startRowEdit(id) {
+  editingId = id;
+  render();
+  setTimeout(() => {
+    const first = document.querySelector('.edit-input');
+    if (first) first.focus();
+  }, 50);
+}
+
+function startEdit(el) {
+  const id = el.dataset.id;
+  if (editingId !== id) {
+    editingId = id;
+    render();
+  }
+}
+
+function saveEdit() {
+  if (!editingId) return;
+  const book = books.find(b => b.id === editingId);
+  if (!book) return;
+  const fields = ['title', 'author', 'publisher', 'year', 'notes'];
+  const data = {};
+  fields.forEach(f => {
+    const el = document.getElementById('edit-' + f);
+    if (el) data[f] = el.value.trim();
+  });
+  // Update local immediately so UI reflects changes
+  fields.forEach(f => { if (data[f] !== undefined) book[f] = data[f]; });
+  editingId = null;
+  render();
+  fetch('/api/books/' + book.id, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+    .then(r => r.json())
+    .then(d => { if (d.message) showToast(d.message); })
+    .catch(e => showToast('保存失败: ' + e.message));
+}
+
+function cancelEdit() {
+  editingId = null;
+  render();
+}
+
+function sortBy(field) {
+  if (sortField === field) {
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortField = field;
+    sortDir = 'asc';
+  }
+  render();
+}
+
+function rescan() {
+  document.getElementById('loadingOverlay').classList.add('show');
+  fetch('/api/books', { method: 'POST' })
+    .then(r => r.json())
+    .then(d => {
+      if (d.books) {
+        books = d.books;
+        render();
+        updateStats();
+        showToast(d.message || '扫描完成');
+      }
+    })
+    .catch(e => showToast('扫描失败: ' + e.message))
+    .finally(() => document.getElementById('loadingOverlay').classList.remove('show'));
+}
+
+function updateStats() {
+  fetch('/api/stats')
+    .then(r => r.json())
+    .then(s => {
+      document.getElementById('totalCount').textContent = s.total + ' 本';
+      const fmt = Object.entries(s.formats || {})
+        .map(([k, v]) => k + ': ' + v)
+        .join(' · ');
+      document.getElementById('formatStats').textContent = fmt ? '| ' + fmt : '';
+    });
+  // Update pagination info
+  var info = document.getElementById('pageInfo');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  if (info) info.textContent = '第 ' + currentPage + ' / ' + totalPages + ' 页（共 ' + (books ? books.length : 0) + ' 本）';
+  if (prevBtn) prevBtn.disabled = currentPage <= 1;
+  if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+  var sel = document.getElementById('pageSizeSelect');
+  if (sel) sel.value = pageSize;
+}function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+document.getElementById('searchBox').addEventListener('input', function() { currentPage = 1; render(); updateStats(); });
+loadBooks();
+updateStats();
+
+// Column resize
+(function() {
+  var curCol = null, startX = 0, startW = 0;
+  function onMouseMove(e) {
+    if (!curCol) return;
+    var w = Math.max(50, startW + e.clientX - startX);
+    curCol.style.width = w + 'px';
+  }
+  function onMouseUp() {
+    if (!curCol) return;
+    document.body.classList.remove('resizing');
+    document.removeEventListener('mousemove', onMouseMove);
+    document.removeEventListener('mouseup', onMouseUp);
+    // Save
+    var idx = Array.from(document.querySelectorAll('th')).indexOf(curCol);
+    try { localStorage.setItem('ebook_w_' + idx, curCol.style.width); } catch(e) {}
+    curCol = null;
+  }
+  document.querySelectorAll('.resize-handle').forEach(function(h) {
+    var th = h.parentElement;
+    // Restore saved
+    var idx = Array.from(th.parentElement.children).indexOf(th);
+    try {
+      var saved = localStorage.getItem('ebook_w_' + idx);
+      if (saved) th.style.width = saved;
+    } catch(e) {}
+    h.addEventListener('mousedown', function(e) {
+      e.preventDefault(); e.stopPropagation();
+      curCol = th; startX = e.clientX; startW = th.offsetWidth;
+      document.body.classList.add('resizing');
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
+    });
+  });
+})();
+
+
+// Column resize
+(function() {
+  var curCol = null, startX = 0, startW = 0;
+  function onMouseMove(e) {
+    if (!curCol) return;
+    var w = Math.max(30, startW + e.clientX - startX);
+    curCol.style.width = w + 'px';
+  }
+  function onMouseUp() {
+    if (!curCol) return;
+    document.body.classList.remove('resizing');
+    document.removeEventListener('mousemove', onMouseMove);
+    document.removeEventListener('mouseup', onMouseUp);
+    var idx = Array.from(document.querySelectorAll('th')).indexOf(curCol);
+    try { localStorage.setItem('ebook_w_' + idx, curCol.style.width); } catch(e) {}
+    curCol = null;
+  }
+  document.querySelectorAll('.resize-handle').forEach(function(h) {
+    var th = h.parentElement;
+    var idx = Array.from(th.parentElement.children).indexOf(th);
+    try {
+      var saved = localStorage.getItem('ebook_w_' + idx);
+      if (saved) th.style.width = saved;
+    } catch(e) {}
+    h.addEventListener('mousedown', function(e) {
+      e.preventDefault(); e.stopPropagation();
+      curCol = th; startX = e.clientX; startW = th.offsetWidth;
+      document.body.classList.add('resizing');
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
+    });
+  });
+})();
+
+
+function renderStars(b) {
+  var r = b.rating || 0; var h = '';
+  for (var i = 1; i <= 5; i++) {
+    h += '<span class="star' + (i <= r ? ' on' : '') + '" data-rating="' + i + '">\u2605</span>';
+  }
+  return h;
+}
+document.addEventListener('click', function(e) {
+  var t = e.target;
+  if (t.classList.contains('star')) {
+    var td = t.closest('.star-col');
+    if (!td) return;
+    var id = td.dataset.id;
+    var rating = parseInt(t.dataset.rating);
+    var book = books.find(function(b) { return b.id === id; });
+    if (!book) return;
+    if (book.rating === rating) rating = 0;
+    book.rating = rating;
+    // Re-render just the star cell
+    td.innerHTML = renderStars(book);
+    // Save to server (async)
+    fetch('/api/books/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rating: rating }) }).catch(function(){});
+  }
+});
+
+
+function prevPage() { if (currentPage > 1) { currentPage--; render(); updateStats(); } }
+function nextPage() { if (currentPage < totalPages) { currentPage++; render(); updateStats(); } }
+function changePageSize(s) {
+  pageSize = parseInt(s); currentPage = 1;
+  try { localStorage.setItem('ebook_pageSize', pageSize); } catch(e) {}
+  render(); updateStats();
+}
+
+</script>
+</body>
+</html>
